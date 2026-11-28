@@ -48,8 +48,8 @@ IMPORTANT:
 #        define ML_INTRINSIC_LEVEL ML_INTRINSIC_AVX2
 #    elif defined(__F16C__)
 #        define ML_INTRINSIC_LEVEL ML_INTRINSIC_AVX1
-#    elif (defined(__SSE4_2__) || defined(ML_ARM))
-#        define ML_INTRINSIC_LEVEL ML_INTRINSIC_SSE4 // TODO: seems to be the safest choice for "sse2neon"
+#    elif (defined(__SSE4_2__) || defined(ML_ARM) || defined(__wasm__))
+#        define ML_INTRINSIC_LEVEL ML_INTRINSIC_SSE4 // TODO: seems to be the safest choice for "sse2neon", and what SIMDe maps onto WebAssembly SIMD128
 #    else
 #        define ML_INTRINSIC_LEVEL ML_INTRINSIC_SSE3
 #    endif
@@ -150,6 +150,18 @@ IMPORTANT:
 #elif (defined(ML_ARM_EC))
 // "emulation compatibility" allows to use SSE "as is" but only through this header
 #    include <intrin.h>
+#elif (defined(__wasm__))
+// WebAssembly: SSE through SIMDe, which maps it onto SIMD128
+#    ifndef __wasm_simd128__
+#        error "MathLib needs SIMD128 on WebAssembly: compile with -msimd128"
+#    endif
+#    ifndef SIMDE_FLOAT16_API
+#        define SIMDE_FLOAT16_API 1 // SIMDE_FLOAT16_API_PORTABLE: WebAssembly has no _Float16
+#    endif
+#    ifndef SIMDE_ENABLE_NATIVE_ALIASES
+#        define SIMDE_ENABLE_NATIVE_ALIASES
+#    endif
+#    include <simde/x86/sse4.2.h>
 #elif (defined(__x86_64__) || defined(__SCE__))
 // GCC/Clang
 #    include <x86intrin.h>
